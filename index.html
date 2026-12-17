@@ -145,13 +145,21 @@ async function selectList(id,name,role){
   if(error)throw error;
   progressRows=new Map((data||[]).map(r=>[r.item_key,r]));checked=new Set((data||[]).filter(r=>r.completed).map(r=>r.item_key));
   render();
-  progressChannel=sb.channel("progress-"+id).on("postgres_changes",{event:"*",schema:"public",table:"watchlist_progress",filter:`watchlist_id=eq.${id}`},payload=>{
+  // Un nom unique évite de récupérer un ancien canal déjà abonné.
+  const channelName = `progress-${id}-${crypto.randomUUID()}`;
+  const channel = sb.channel(channelName).on("postgres_changes",{event:"*",schema:"public",table:"watchlist_progress",filter:`watchlist_id=eq.${id}`},payload=>{
     const row=payload.new&&payload.new.item_key?payload.new:payload.old;
     if(!row||!row.item_key)return;
     if(payload.eventType==="DELETE"){progressRows.delete(row.item_key);checked.delete(row.item_key)}
     else {progressRows.set(row.item_key,row);if(row.completed)checked.add(row.item_key);else checked.delete(row.item_key)}
     render();
-  }).subscribe();
+  });
+  progressChannel = channel;
+  channel.subscribe((status) => {
+    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+      message(listMessage, "La liste est chargée, mais la synchronisation temps réel rencontre un problème ("+status+").", "error");
+    }
+  });
 }
 async function processInvite(){
   const params=new URLSearchParams(location.search),token=params.get("invite");
