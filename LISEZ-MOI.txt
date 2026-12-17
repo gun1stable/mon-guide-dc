@@ -1,0 +1,17 @@
+MON GUIDE DC — version mobile
+
+FICHIERS
+- index.html : application utilisable dans un navigateur
+- manifest.webmanifest + sw.js + icon.svg : éléments pour installation comme PWA
+
+UTILISATION RAPIDE
+1. Ouvre index.html dans un navigateur pour tester la checklist.
+2. La progression est sauvegardée automatiquement dans le stockage local du navigateur sur cet appareil.
+
+INSTALLATION COMME APPLICATION
+Pour une vraie installation PWA avec icône et mode autonome, les fichiers doivent être publiés sur une adresse HTTPS.
+- Android : ouvre l'adresse dans Chrome, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».
+- iPhone : ouvre l'adresse dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
+
+IMPORTANT
+Le ZIP contient les fichiers de l'application, mais ne l'héberge pas sur Internet. La progression est locale à l'appareil et au navigateur ; elle ne se synchronise pas automatiquement entre plusieurs appareils.

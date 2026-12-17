@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<meta name="description" content="Checklist personnelle de visionnage de l'univers DC.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mon guide DC</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--panel2:#1d2940;--text:#f4f6fb;--muted:#a9b5ca;--line:#2c3952;--gold:#e8c66a;--green:#57c58a;--blue:#79aefb}
+*{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#111a2d 0,#0b1020 280px);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:26px 18px 18px;max-width:900px;margin:auto}
+.eyebrow{color:var(--gold);font-size:.75rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(2rem,7vw,3rem);line-height:1.04;margin:8px 0}
+.sub{color:var(--muted);max-width:650px;margin:10px 0 0}
+main{max-width:900px;margin:auto;padding:0 14px 60px}
+.progress{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px 0 18px}
+.progressline{height:9px;background:#29354b;border-radius:20px;overflow:hidden;margin:12px 0 8px}
+.progressfill{height:100%;width:0;background:linear-gradient(90deg,#57c58a,#e8c66a);transition:width .2s}
+.stats{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.88rem}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+input[type=search],select,button{font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:11px 13px}
+input[type=search]{flex:1;min-width:180px}
+button{cursor:pointer}button:active{transform:scale(.98)}
+button.primary{background:var(--gold);color:#171717;border-color:var(--gold);font-weight:750}
+button.subtle{background:transparent}
+.section{margin:22px 0}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:10px}
+h2{font-size:1.2rem;margin:0}
+.sectionnote{color:var(--muted);font-size:.82rem;margin-top:3px}
+.item{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start;padding:14px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:8px 0}
+.item input{width:21px;height:21px;accent-color:var(--green);margin:2px 0 0}
+.item.done{opacity:.62}
+.item.done .name{text-decoration:line-through}
+.name{font-weight:750}
+.meta{color:var(--muted);font-size:.83rem;margin-top:3px}
+.tag{display:inline-block;margin:7px 5px 0 0;padding:3px 8px;border-radius:99px;background:#27344b;color:#dce7fa;font-size:.72rem}
+.tag.must{background:#173d32;color:#9be2bd}.tag.optional{background:#33394a;color:#cbd2df}
+.empty{color:var(--muted);text-align:center;padding:24px}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:18px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:420px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:#0009}
+@media(min-width:650px){.items{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.item{margin:5px 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Ton carnet de visionnage</div>
+  <h1>Mon guide DC <span aria-hidden="true">🦇</span></h1>
+  <p class="sub">Coche les films et séries au fur et à mesure. Ta progression est enregistrée automatiquement sur cet appareil.</p>
+</header>
+<main>
+  <section class="progress" aria-label="Progression">
+    <div class="stats"><strong id="progressTitle">0 œuvre terminée</strong><span id="progressPercent">0 %</span></div>
+    <div class="progressline"><div class="progressfill" id="progressFill"></div></div>
+    <div class="stats"><span id="remaining">0 restante</span><span>Enregistrement automatique</span></div>
+  </section>
+  <div class="controls">
+    <input id="search" type="search" placeholder="Rechercher un film ou une série…" aria-label="Rechercher">
+    <select id="filter" aria-label="Filtrer la liste">
+      <option value="all">Tout afficher</option><option value="todo">À voir</option><option value="done">Déjà vu</option>
+    </select>
+    <button class="subtle" id="reset">Réinitialiser</button>
+  </div>
+  <div id="list"></div>
+  <footer>Guide personnel non officiel. Les dates et rattachements de certaines œuvres DC peuvent évoluer.</footer>
+</main>
+<dialog id="confirm">
+  <h2>Réinitialiser la progression ?</h2>
+  <p class="meta">Toutes les cases cochées sur cet appareil seront décochées.</p>
+  <div class="controls"><button id="cancel" class="subtle">Annuler</button><button id="confirmReset" class="primary">Tout réinitialiser</button></div>
+</dialog>
+<script>
+const groups = [
+ {title:"PARTIE 1 — Ancien univers DCEU",note:"La saga qui mène à la Justice League.",items:[
+  ["Wonder Woman (2017)","Film · 1918","Indispensable"],
+  ["Wonder Woman 1984","Film · 1984","Recommandé"],
+  ["Man of Steel","Film · 2013","Indispensable"],
+  ["Batman v Superman : L’Aube de la justice","Film · vers 2015","Indispensable"],
+  ["Suicide Squad (2016)","Film · 2016","Recommandé"],
+  ["Justice League (2017)","Film · 2017","Indispensable — ou version Zack Snyder, au choix"],
+  ["Aquaman (2018)","Film · après Justice League","Indispensable pour suivre Aquaman"],
+  ["Shazam!","Film · période contemporaine","Recommandé"],
+  ["Birds of Prey","Film · après Suicide Squad","Recommandé"],
+  ["The Suicide Squad (2021)","Film · période contemporaine","Recommandé"],
+  ["Peacemaker — Saison 1","Série · après The Suicide Squad","Recommandé"],
+  ["Black Adam","Film · période contemporaine","Recommandé"],
+  ["Shazam! La Rage des Dieux","Film · après Shazam!","Recommandé"],
+  ["The Flash","Film · 2023, voyages temporels","Indispensable pour la transition"],
+  ["Blue Beetle","Film · période contemporaine","Facultatif"],
+  ["Aquaman et le Royaume perdu","Film · après Aquaman","Recommandé"]
+ ]},
+ {title:"PARTIE 2 — Nouvel univers DCU",note:"Nouvelle continuité lancée par James Gunn. Les œuvres déjà vues dans le DCEU ne sont pas à revoir.",items:[
+  ["Creature Commandos — Saison 1","Série animée · 2024","Indispensable"],
+  ["Superman (2025)","Film · 2025","Indispensable"],
+  ["Peacemaker — Saison 2","Série · après Superman","Indispensable pour les connexions"],
+  ["Supergirl (2026)","Film · 2026","À voir"],
+  ["Lanterns — Saison 1","Série · 2026","Recommandé"],
+  ["Clayface (2026)","Film · 2026","Facultatif / univers DCU"],
+  ["Man of Tomorrow","Film · annoncé pour 2027","À venir"]
+ ]},
+ {title:"PARTIE 3 — Univers indépendants",note:"À regarder séparément : ces histoires ne font pas partie de la Justice League.",items:[
+  ["The Batman","Film · 2022","Univers Matt Reeves"],
+  ["The Penguin — Saison 1","Série · après The Batman","Univers Matt Reeves"],
+  ["The Batman Part II","Film · annoncé pour 2027","À venir"],
+  ["Joker","Film · 2019","Univers indépendant"],
+  ["Joker : Folie à Deux","Film · 2024","Suite de Joker"],
+  ["Batman Begins","Film · 2005","Trilogie Nolan"],
+  ["The Dark Knight","Film · 2008","Trilogie Nolan"],
+  ["The Dark Knight Rises","Film · 2012","Trilogie Nolan"]
+ ]}
+];
+const key="dc-watchlist-v1";
+let checked = new Set(JSON.parse(localStorage.getItem(key)||"[]"));
+const list=document.getElementById("list"), search=document.getElementById("search"), filter=document.getElementById("filter");
+function id(g,i){return `${g}-${i}`}
+function save(){localStorage.setItem(key,JSON.stringify([...checked]));render()}
+function render(){
+ const query=search.value.trim().toLocaleLowerCase("fr"), mode=filter.value;
+ list.innerHTML="";
+ let visible=0;
+ groups.forEach((group,gi)=>{
+  const section=document.createElement("section");section.className="section";
+  const head=document.createElement("div");head.className="sectionhead";
+  const heading=document.createElement("div");
+  const h=document.createElement("h2");h.textContent=group.title;
+  const note=document.createElement("div");note.className="sectionnote";note.textContent=group.note;
+  heading.append(h,note);head.append(heading);section.append(head);
+  const items=document.createElement("div");items.className="items";
+  group.items.forEach((entry,ii)=>{
+   const [name,meta,tag]=entry, done=checked.has(id(gi,ii));
+   if(query&&!`${name} ${meta} ${tag}`.toLocaleLowerCase("fr").includes(query))return;
+   if(mode==="todo"&&done||mode==="done"&&!done)return;
+   visible++;
+   const label=document.createElement("label");label.className="item"+(done?" done":"");
+   const cb=document.createElement("input");cb.type="checkbox";cb.checked=done;cb.setAttribute("aria-label",`Marquer ${name} comme vu`);
+   cb.addEventListener("change",()=>{done?checked.delete(id(gi,ii)):checked.add(id(gi,ii));save()});
+   const content=document.createElement("div");
+   const title=document.createElement("div");title.className="name";title.textContent=name;
+   const m=document.createElement("div");m.className="meta";m.textContent=meta;
+   const t=document.createElement("span");t.className="tag"+(tag.includes("Indispensable")?" must":tag.includes("Facultatif")?" optional":"");t.textContent=tag;
+   content.append(title,m,t);label.append(cb,content);items.append(label);
+  });
+  if(items.children.length)section.append(items);
+  if(items.children.length)list.append(section);
+ });
+ if(!visible){const e=document.createElement("div");e.className="empty";e.textContent="Aucun résultat.";list.append(e)}
+ const total=groups.reduce((n,g)=>n+g.items.length,0), n=checked.size, pct=Math.round(n/total*100);
+ document.getElementById("progressTitle").textContent=`${n} œuvre${n>1?"s":""} terminée${n>1?"s":""}`;
+ document.getElementById("progressPercent").textContent=pct+" %";
+ document.getElementById("progressFill").style.width=pct+"%";
+ document.getElementById("remaining").textContent=`${total-n} restante${total-n>1?"s":""}`;
+}
+search.addEventListener("input",render);filter.addEventListener("change",render);
+const dialog=document.getElementById("confirm");
+document.getElementById("reset").addEventListener("click",()=>dialog.showModal());
+document.getElementById("cancel").addEventListener("click",()=>dialog.close());
+document.getElementById("confirmReset").addEventListener("click",()=>{checked.clear();localStorage.removeItem(key);dialog.close();render()});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
