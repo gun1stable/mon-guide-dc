@@ -28,3 +28,8 @@ L'application crée automatiquement une session anonyme Supabase sur chaque appa
 Dans Supabase : Authentication > Sign In / Providers > activer "Allow anonymous sign-ins".
 Les liens d'invitation donnent accès à la liste à toute personne qui les possède : ne les publie pas.
 L'identité anonyme est liée au navigateur/appareil. En cas de changement de téléphone ou de perte des données du navigateur, l'utilisateur devra rejoindre à nouveau la liste avec un nouveau lien.
+
+
+MISE À JOUR — SUPPRESSION D'UNE LISTE
+Avant de publier cette version, exécuter dans Supabase SQL Editor le script SQL fourni dans la conversation pour créer la fonction RPC public.delete_watchlist(uuid).
+Le bouton « Supprimer la liste » est visible pour le propriétaire ou l'administrateur. La suppression efface la liste, ses membres, invitations et progressions pour tous les participants. Action irréversible.

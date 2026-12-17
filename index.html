@@ -17,7 +17,7 @@ h2{font-size:1.2rem;margin:0 0 10px}.muted{color:var(--muted);font-size:.88rem}
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
 input,select,button{font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:11px 13px}
 input[type=email],input[type=search],select{flex:1;min-width:180px}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:var(--gold);color:#171717;border-color:var(--gold);font-weight:750}button.subtle{background:transparent}
+button.primary{background:var(--gold);color:#171717;border-color:var(--gold);font-weight:750}button.subtle{background:transparent}button.danger{border-color:#8b4545;color:#ffaaaa}
 button.small{padding:8px 11px;font-size:.88rem}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 .status{padding:10px 12px;border-radius:12px;background:#1d2940;color:var(--muted);margin:10px 0;font-size:.9rem}.status.error{color:#ffc0c0;border:1px solid #774444}.status.ok{color:#a7e7c2;border:1px solid #285c46}
 .stats{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.88rem}.progressline{height:9px;background:#29354b;border-radius:20px;overflow:hidden;margin:12px 0 8px}.progressfill{height:100%;width:0;background:linear-gradient(90deg,#57c58a,#e8c66a);transition:width .2s}
@@ -45,7 +45,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 <section id="appPanel" class="hidden">
   <div class="panel">
     <div class="titleline"><div><strong>Liste collaborative</strong><div class="muted">Accès anonyme sur cet appareil</div></div></div>
-    <div class="controls"><select id="watchlistSelect" aria-label="Choisir une liste"></select><button id="createList" class="primary">Créer une liste</button><button id="invite" class="subtle">Inviter</button></div>
+    <div class="controls"><select id="watchlistSelect" aria-label="Choisir une liste"></select><button id="createList" class="primary">Créer une liste</button><button id="invite" class="subtle">Inviter</button><button id="deleteList" class="subtle danger hidden">Supprimer la liste</button></div>
     <div id="listMessage" class="status hidden" role="status"></div>
     <div class="muted" id="listInfo">Sélectionne une liste ou crée-en une.</div>
   </div>
@@ -63,6 +63,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 <footer>Guide personnel non officiel. Les dates et rattachements de certaines œuvres DC peuvent évoluer.</footer>
 </main>
 <dialog id="createDialog"><form method="dialog"><h2>Créer une liste partagée</h2><p class="muted">Tu en seras automatiquement propriétaire.</p><input id="newListName" type="text" maxlength="80" placeholder="Ex. Soirées DC entre amis" required style="width:100%"><div class="controls"><button value="cancel" class="subtle">Annuler</button><button id="createConfirm" value="default" class="primary">Créer</button></div></form></dialog>
+<dialog id="deleteDialog"><h2>Supprimer cette liste ?</h2><p class="muted">Cette action supprimera définitivement la liste, ses invitations et toutes les coches associées pour tous les participants. Elle est irréversible.</p><div class="controls"><button id="deleteCancel" class="subtle">Annuler</button><button id="deleteConfirm" class="danger">Supprimer définitivement</button></div></dialog>
 <dialog id="inviteDialog"><h2>Inviter des participants</h2><p class="muted">Toute personne qui possède ce lien peut rejoindre et modifier la liste. Envoie-le uniquement aux personnes de confiance.</p><input id="inviteLink" readonly style="width:100%"><div class="controls"><button id="copyInvite" class="primary">Copier le lien</button><button id="closeInvite" class="subtle">Fermer</button></div></dialog>
 <script>
 const SUPABASE_URL = "https://elpdhbkclverzcaiowii.supabase.co";
@@ -140,6 +141,7 @@ async function selectList(id,name,role){
   currentList={id,name};currentRole=role;document.getElementById("checklistPanel").classList.remove("hidden");
   document.getElementById("listInfo").textContent=`Rôle : ${role==="owner"?"propriétaire":role==="admin"?"administrateur":"membre"} · Liste partagée`;
   document.getElementById("invite").disabled=role!=="owner"&&role!=="admin";
+  document.getElementById("deleteList").classList.toggle("hidden",role!=="owner"&&role!=="admin");
   if(progressChannel){await sb.removeChannel(progressChannel);progressChannel=null}
   const {data,error}=await sb.from("watchlist_progress").select("item_key,completed,completed_by,updated_at").eq("watchlist_id",id);
   if(error)throw error;
@@ -203,6 +205,24 @@ document.getElementById("invite").addEventListener("click",async()=>{
 });
 document.getElementById("copyInvite").addEventListener("click",async()=>{const input=document.getElementById("inviteLink");try{await navigator.clipboard.writeText(input.value);message(listMessage,"Lien copié. Tu peux l'envoyer à tes amis.","ok")}catch{input.select();document.execCommand("copy");message(listMessage,"Lien copié.","ok")}});
 document.getElementById("closeInvite").addEventListener("click",()=>document.getElementById("inviteDialog").close());
+document.getElementById("deleteList").addEventListener("click",()=>{
+  if(!currentList)return;
+  document.getElementById("deleteDialog").showModal();
+});
+document.getElementById("deleteCancel").addEventListener("click",()=>document.getElementById("deleteDialog").close());
+document.getElementById("deleteConfirm").addEventListener("click",async()=>{
+  if(!currentList)return;
+  const deletedId=currentList.id;
+  setBusy(true);
+  const {error}=await sb.rpc("delete_watchlist",{p_watchlist_id:deletedId});
+  setBusy(false);
+  if(error){message(listMessage,"Suppression impossible : "+error.message,"error");return}
+  document.getElementById("deleteDialog").close();
+  if(progressChannel){await sb.removeChannel(progressChannel);progressChannel=null}
+  currentList=null;currentRole=null;checked.clear();progressRows.clear();
+  await loadLists();
+  message(listMessage,"La liste a été supprimée définitivement.","ok");
+});
 
 function render(){
   const query=search.value.trim().toLocaleLowerCase("fr"),mode=filter.value;listEl.innerHTML="";let visible=0;
