@@ -1,18 +1,11 @@
 {
-  "name": "Mon guide DC",
+  "name": "Mon guide DC partagé",
   "short_name": "Guide DC",
-  "description": "Checklist personnelle de visionnage DC",
-  "start_url": "./index.html",
+  "description": "Checklist collaborative de visionnage DC",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1020",
   "theme_color": "#101522",
   "lang": "fr",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

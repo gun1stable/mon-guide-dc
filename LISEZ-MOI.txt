@@ -1,17 +1,23 @@
-MON GUIDE DC — version mobile
+MON GUIDE DC — VERSION COLLABORATIVE
 
-FICHIERS
-- index.html : application utilisable dans un navigateur
-- manifest.webmanifest + sw.js + icon.svg : éléments pour installation comme PWA
+Installation / mise à jour GitHub Pages :
+1. Décompressez l'archive.
+2. Envoyez les fichiers index.html, manifest.webmanifest, sw.js et icon.svg à la racine du dépôt mon-guide-dc.
+3. Remplacez les anciens fichiers, puis validez (Commit changes).
+4. Attendez la publication GitHub Pages et rechargez le site.
 
-UTILISATION RAPIDE
-1. Ouvre index.html dans un navigateur pour tester la checklist.
-2. La progression est sauvegardée automatiquement dans le stockage local du navigateur sur cet appareil.
+Configuration déjà intégrée :
+- URL Supabase : https://elpdhbkclverzcaiowii.supabase.co
+- Clé publique Publishable (prévue pour navigateur).
 
-INSTALLATION COMME APPLICATION
-Pour une vraie installation PWA avec icône et mode autonome, les fichiers doivent être publiés sur une adresse HTTPS.
-- Android : ouvre l'adresse dans Chrome, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».
-- iPhone : ouvre l'adresse dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
+Fonctionnalités :
+- Connexion / inscription par lien e-mail.
+- Création d'une liste partagée.
+- Invitation par lien valable 7 jours (limite de 20 utilisations).
+- Progression enregistrée dans Supabase et synchronisée en temps réel.
 
-IMPORTANT
-Le ZIP contient les fichiers de l'application, mais ne l'héberge pas sur Internet. La progression est locale à l'appareil et au navigateur ; elle ne se synchronise pas automatiquement entre plusieurs appareils.
+IMPORTANT — PRÉREQUIS
+Cette version suppose que le script SQL collaboratif fourni précédemment a été exécuté sans erreur dans Supabase.
+Le fournisseur Email doit être activé et l'URL GitHub Pages doit être autorisée dans Authentication > URL Configuration.
+Pour l'envoi réel d'e-mails à plusieurs personnes, configurez un fournisseur SMTP personnalisé dans Supabase ; le service d'e-mail par défaut est limité pour les tests.
+Ne partagez jamais la clé Secret / service_role.
