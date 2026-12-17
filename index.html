@@ -114,7 +114,7 @@ const loadingPanel=document.getElementById("loadingPanel"),appPanel=document.get
 const authMessage=document.getElementById("authMessage"),listMessage=document.getElementById("listMessage");
 const listEl=document.getElementById("list"),search=document.getElementById("search"),filter=document.getElementById("filter");
 const watchlistSelect=document.getElementById("watchlistSelect");
-let currentUser=null,currentList=null,currentRole=null,checked=new Set(),progressChannel=null,progressRows=new Map(),busy=false;
+let currentUser=null,currentList=null,currentRole=null,joinedListId=null,checked=new Set(),progressChannel=null,progressRows=new Map(),busy=false;
 
 function message(el,text,type=""){el.textContent=text;el.className="status"+(type?" "+type:"");el.classList.remove("hidden")}
 function clearMessage(el){el.classList.add("hidden")}
@@ -161,11 +161,11 @@ async function processInvite(){
   if(error){message(listMessage,"Impossible de rejoindre la liste : "+error.message,"error");return}
   history.replaceState({},document.title,location.pathname);
   message(listMessage,"Tu as rejoint la liste avec succès !","ok");
-  await loadLists(data);
+  joinedListId=data;
 }
 async function showSession(session){
   currentUser=session.user;loadingPanel.classList.add("hidden");appPanel.classList.remove("hidden");
-  try{await processInvite();await loadLists(currentList?.id||null)}catch(e){message(listMessage,"Erreur de chargement : "+e.message,"error")}
+  try{await processInvite();await loadLists(joinedListId||currentList?.id||null);joinedListId=null}catch(e){message(listMessage,"Erreur de chargement : "+e.message,"error")}
 }
 async function boot(){
   const {data:{session},error:sessionError}=await sb.auth.getSession();
