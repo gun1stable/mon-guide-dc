@@ -21,3 +21,10 @@ Cette version suppose que le script SQL collaboratif fourni précédemment a ét
 Le fournisseur Email doit être activé et l'URL GitHub Pages doit être autorisée dans Authentication > URL Configuration.
 Pour l'envoi réel d'e-mails à plusieurs personnes, configurez un fournisseur SMTP personnalisé dans Supabase ; le service d'e-mail par défaut est limité pour les tests.
 Ne partagez jamais la clé Secret / service_role.
+
+
+MISE À JOUR — ACCÈS SANS E-MAIL NI MOT DE PASSE
+L'application crée automatiquement une session anonyme Supabase sur chaque appareil.
+Dans Supabase : Authentication > Sign In / Providers > activer "Allow anonymous sign-ins".
+Les liens d'invitation donnent accès à la liste à toute personne qui les possède : ne les publie pas.
+L'identité anonyme est liée au navigateur/appareil. En cas de changement de téléphone ou de perte des données du navigateur, l'utilisateur devra rejoindre à nouveau la liste avec un nouveau lien.

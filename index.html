@@ -37,15 +37,14 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 <header><div class="eyebrow">Ton carnet de visionnage</div><h1>Mon guide DC <span aria-hidden="true">🦇</span></h1>
 <p class="sub">Une checklist partagée : les coches se synchronisent entre les membres de la liste.</p></header>
 <main>
-<section id="authPanel" class="panel">
-  <h2>Connexion / inscription</h2>
-  <p class="muted">Indique ton adresse e-mail. Tu recevras un lien de connexion sécurisé. Aucun mot de passe à retenir.</p>
-  <form id="loginForm" class="row"><input id="email" type="email" placeholder="ton@email.com" autocomplete="email" required><button class="primary" type="submit">Recevoir mon lien</button></form>
-  <div id="authMessage" class="status hidden" role="status"></div>
+<section id="loadingPanel" class="panel">
+  <h2>Préparation de ta liste…</h2>
+  <p class="muted">Connexion automatique et anonyme. Aucun compte, e-mail ou mot de passe à saisir.</p>
+  <div id="authMessage" class="status" role="status">Connexion en cours…</div>
 </section>
 <section id="appPanel" class="hidden">
   <div class="panel">
-    <div class="titleline"><div><strong id="userEmail"></strong><div class="muted">Connecté</div></div><button id="logout" class="subtle small">Déconnexion</button></div>
+    <div class="titleline"><div><strong>Liste collaborative</strong><div class="muted">Accès anonyme sur cet appareil</div></div></div>
     <div class="controls"><select id="watchlistSelect" aria-label="Choisir une liste"></select><button id="createList" class="primary">Créer une liste</button><button id="invite" class="subtle">Inviter</button></div>
     <div id="listMessage" class="status hidden" role="status"></div>
     <div class="muted" id="listInfo">Sélectionne une liste ou crée-en une.</div>
@@ -64,7 +63,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 <footer>Guide personnel non officiel. Les dates et rattachements de certaines œuvres DC peuvent évoluer.</footer>
 </main>
 <dialog id="createDialog"><form method="dialog"><h2>Créer une liste partagée</h2><p class="muted">Tu en seras automatiquement propriétaire.</p><input id="newListName" type="text" maxlength="80" placeholder="Ex. Soirées DC entre amis" required style="width:100%"><div class="controls"><button value="cancel" class="subtle">Annuler</button><button id="createConfirm" value="default" class="primary">Créer</button></div></form></dialog>
-<dialog id="inviteDialog"><h2>Inviter des participants</h2><p class="muted">Ce lien permet de rejoindre la liste. La personne devra se connecter avec son adresse e-mail.</p><input id="inviteLink" readonly style="width:100%"><div class="controls"><button id="copyInvite" class="primary">Copier le lien</button><button id="closeInvite" class="subtle">Fermer</button></div></dialog>
+<dialog id="inviteDialog"><h2>Inviter des participants</h2><p class="muted">Toute personne qui possède ce lien peut rejoindre et modifier la liste. Envoie-le uniquement aux personnes de confiance.</p><input id="inviteLink" readonly style="width:100%"><div class="controls"><button id="copyInvite" class="primary">Copier le lien</button><button id="closeInvite" class="subtle">Fermer</button></div></dialog>
 <script>
 const SUPABASE_URL = "https://elpdhbkclverzcaiowii.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wuypZYhDdIFFau04-GnbVQ_a_Ngl3jB";
@@ -111,7 +110,7 @@ const groups = [
  ]}
 ];
 
-const authPanel=document.getElementById("authPanel"),appPanel=document.getElementById("appPanel");
+const loadingPanel=document.getElementById("loadingPanel"),appPanel=document.getElementById("appPanel");
 const authMessage=document.getElementById("authMessage"),listMessage=document.getElementById("listMessage");
 const listEl=document.getElementById("list"),search=document.getElementById("search"),filter=document.getElementById("filter");
 const watchlistSelect=document.getElementById("watchlistSelect");
@@ -165,23 +164,20 @@ async function processInvite(){
   await loadLists(data);
 }
 async function showSession(session){
-  currentUser=session.user;authPanel.classList.add("hidden");appPanel.classList.remove("hidden");
-  document.getElementById("userEmail").textContent=currentUser.email||"Compte connecté";
+  currentUser=session.user;loadingPanel.classList.add("hidden");appPanel.classList.remove("hidden");
   try{await processInvite();await loadLists(currentList?.id||null)}catch(e){message(listMessage,"Erreur de chargement : "+e.message,"error")}
 }
 async function boot(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(session)await showSession(session);
-  sb.auth.onAuthStateChange(async(event,session)=>{if(session&&(!currentUser||currentUser.id!==session.user.id)){await showSession(session)}else if(!session){currentUser=null;appPanel.classList.add("hidden");authPanel.classList.remove("hidden")}});
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
+  if(session){await showSession(session);return}
+  if(sessionError){message(authMessage,"Erreur de session : "+sessionError.message,"error");return}
+  const {data,error}=await sb.auth.signInAnonymously();
+  if(error){message(authMessage,"Connexion impossible : "+error.message+". Vérifie que les connexions anonymes sont activées dans Supabase.", "error");return}
+  if(data.session)await showSession(data.session);
 }
-document.getElementById("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();const email=document.getElementById("email").value.trim();if(!email)return;
-  const inviteToken=new URLSearchParams(location.search).get("invite");
-  const redirect=SITE_URL+(inviteToken?`?invite=${encodeURIComponent(inviteToken)}`:"");
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:redirect}});
-  if(error)message(authMessage,error.message,"error");else message(authMessage,"Un e-mail de connexion vient de t'être envoyé. Ouvre-le sur cet appareil pour terminer la connexion.","ok");
+sb.auth.onAuthStateChange(async(event,session)=>{
+  if(session&&(!currentUser||currentUser.id!==session.user.id)){await showSession(session)}
 });
-document.getElementById("logout").addEventListener("click",async()=>{if(progressChannel)await sb.removeChannel(progressChannel);await sb.auth.signOut();currentUser=null;currentList=null;checked.clear()});
 document.getElementById("createList").addEventListener("click",()=>document.getElementById("createDialog").showModal());
 document.getElementById("createConfirm").addEventListener("click",async e=>{
   e.preventDefault();const name=document.getElementById("newListName").value.trim();if(!name)return;
@@ -236,7 +232,6 @@ function render(){
   document.getElementById("remaining").textContent=`${total-n} restante${total-n>1?"s":""}`;
 }
 search.addEventListener("input",render);filter.addEventListener("change",render);
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 boot();
 </script>
 </body></html>
